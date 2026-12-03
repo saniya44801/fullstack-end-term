@@ -1,1 +1,151 @@
-<!-- M1: login page -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in | Fractional Realty</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="auth-body">
+<main class="auth-wrap">
+    <div class="card">
+        <a class="brand brand-lg" href="/">Fractional<span>Realty</span></a>
+        <div class="tabs">
+            <button type="button" class="tab active" data-tab="login">Sign in</button>
+            <button type="button" class="tab" data-tab="register">Create account</button>
+        </div>
+        <div id="auth-alert" class="alert alert-error hidden"></div>
+
+        <form id="login-form" class="form" novalidate>
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" autocomplete="username" required>
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" autocomplete="current-password" required>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-block" id="login-submit">Sign in</button>
+            </div>
+        </form>
+
+        <form id="register-form" class="form hidden" novalidate>
+            <label for="register-name">Full name</label>
+            <input id="register-name" type="text" autocomplete="name" required>
+            <label for="register-email">Email</label>
+            <input id="register-email" type="email" autocomplete="email" required>
+            <label for="register-password">Password (min 8 characters)</label>
+            <input id="register-password" type="password" autocomplete="new-password" required>
+            <label for="register-role">I am a</label>
+            <select id="register-role">
+                <option value="INVESTOR">Investor</option>
+                <option value="BROKER">Broker</option>
+            </select>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-block" id="register-submit">Create account</button>
+            </div>
+        </form>
+
+        <div class="demo-box">
+            <strong>Demo accounts</strong>
+            <div class="chips">
+                <button type="button" class="btn btn-outline btn-sm" data-email="admin@demo.com" data-password="Admin@123">Admin</button>
+                <button type="button" class="btn btn-outline btn-sm" data-email="broker@demo.com" data-password="Broker@123">Broker</button>
+                <button type="button" class="btn btn-outline btn-sm" data-email="investor1@demo.com" data-password="Invest@123">Investor 1</button>
+                <button type="button" class="btn btn-outline btn-sm" data-email="investor2@demo.com" data-password="Invest@123">Investor 2</button>
+                <button type="button" class="btn btn-outline btn-sm" data-email="investor3@demo.com" data-password="Invest@123">Investor 3</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    (function () {
+        function safeNext() {
+            var next = api.param('next');
+            if (next && next.charAt(0) === '/' && next.charAt(1) !== '/' && next.indexOf('\\') === -1) {
+                return next;
+            }
+            return '/';
+        }
+
+        if (api.isLoggedIn()) {
+            location.replace(safeNext());
+            return;
+        }
+
+        var alertBox = document.getElementById('auth-alert');
+        var loginForm = document.getElementById('login-form');
+        var registerForm = document.getElementById('register-form');
+
+        function showError(message) {
+            alertBox.textContent = message;
+            alertBox.classList.remove('hidden');
+        }
+
+        function clearError() {
+            alertBox.classList.add('hidden');
+            alertBox.textContent = '';
+        }
+
+        function signIn(email, password, button) {
+            clearError();
+            button.disabled = true;
+            return api.post('/api/auth/login', { email: email, password: password }, { anonymous: true })
+                .then(function (login) {
+                    api.setSession(login);
+                    location.replace(safeNext());
+                })
+                .catch(function (error) {
+                    showError(api.describeError(error));
+                    button.disabled = false;
+                });
+        }
+
+        document.querySelectorAll('.tab').forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                clearError();
+                document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+                tab.classList.add('active');
+                var showLogin = tab.getAttribute('data-tab') === 'login';
+                loginForm.classList.toggle('hidden', !showLogin);
+                registerForm.classList.toggle('hidden', showLogin);
+            });
+        });
+
+        document.querySelectorAll('[data-email]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                document.getElementById('login-email').value = button.getAttribute('data-email');
+                document.getElementById('login-password').value = button.getAttribute('data-password');
+                document.querySelector('[data-tab="login"]').click();
+            });
+        });
+
+        loginForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            signIn(document.getElementById('login-email').value.trim(),
+                document.getElementById('login-password').value,
+                document.getElementById('login-submit'));
+        });
+
+        registerForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            clearError();
+            var button = document.getElementById('register-submit');
+            var email = document.getElementById('register-email').value.trim();
+            var password = document.getElementById('register-password').value;
+            button.disabled = true;
+            api.post('/api/auth/register', {
+                name: document.getElementById('register-name').value.trim(),
+                email: email,
+                password: password,
+                role: document.getElementById('register-role').value
+            }, { anonymous: true })
+                .then(function () { return signIn(email, password, button); })
+                .catch(function (error) {
+                    showError(api.describeError(error));
+                    button.disabled = false;
+                });
+        });
+    })();
+</script>
+</body>
+</html>

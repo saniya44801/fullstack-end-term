@@ -1,16 +1,16 @@
-# Build
 target/
-build/
-
-# IDE
-.idea/
-.vscode/
-*.iml
-
-# Env and logs
-.env
+*.class
 *.log
-
-# OS
+.env
+.env.*
+HELP.md
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
 .DS_Store
-Thumbs.db
+*.swp
+out/
+build/
