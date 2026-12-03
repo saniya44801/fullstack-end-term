@@ -1,0 +1,1 @@
+-- M1: full schema (see Team Contract Section 4)
