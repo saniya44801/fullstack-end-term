@@ -1,1 +1,7 @@
-# M1: demo profile settings
+app:
+  seed:
+    initial-wallet-balance: 1000000.00
+
+logging:
+  level:
+    com.ps12.fractional: DEBUG

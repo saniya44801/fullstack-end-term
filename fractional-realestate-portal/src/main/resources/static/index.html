@@ -1,1 +1,65 @@
-<!-- M1: home page -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fractional Realty</title>
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header id="nav"></header>
+<main class="container">
+    <section id="guest" class="card hero hidden">
+        <h1>Own a fraction of premium real estate</h1>
+        <p class="muted">Browse vetted properties, invest from your wallet and receive your share when a property is sold.</p>
+        <a class="btn mt-2" href="/login.html">Sign in to get started</a>
+    </section>
+
+    <section id="member" class="hidden">
+        <div class="page-head">
+            <div>
+                <h1 id="greeting">Welcome</h1>
+                <p class="muted" id="subtitle"></p>
+            </div>
+        </div>
+        <div id="modules" class="grid grid-cards"></div>
+    </section>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    (function () {
+        var MODULES = [
+            { title: 'Marketplace', text: 'Search and explore listed properties.', href: '/market/', roles: ['ADMIN', 'BROKER', 'INVESTOR'] },
+            { title: 'Broker desk', text: 'Create listings and submit them for approval.', href: '/broker/', roles: ['BROKER'] },
+            { title: 'Admin console', text: 'Review pending properties and approve or reject them.', href: '/admin/', roles: ['ADMIN'] },
+            { title: 'Wallet', text: 'Deposit demo funds and review your ledger.', href: '/wallet/', roles: ['INVESTOR'] },
+            { title: 'Portfolio', text: 'Track holdings, ownership and payouts.', href: '/portfolio/', roles: ['ADMIN', 'BROKER', 'INVESTOR'] }
+        ];
+
+        api.buildNav('nav');
+        var session = api.getSession();
+        if (!session) {
+            document.getElementById('guest').classList.remove('hidden');
+            return;
+        }
+
+        api.get('/api/auth/me').then(function (me) {
+            document.getElementById('greeting').textContent = 'Welcome, ' + me.name;
+            document.getElementById('subtitle').textContent = 'Signed in as ' + me.email + ' (' + me.role + ')';
+            var html = '';
+            MODULES.forEach(function (module) {
+                if (module.roles.indexOf(me.role) !== -1) {
+                    html += '<a class="card" href="' + module.href + '"><h3>' + api.esc(module.title) + '</h3>'
+                        + '<p class="muted">' + api.esc(module.text) + '</p></a>';
+                }
+            });
+            document.getElementById('modules').innerHTML = html;
+            document.getElementById('member').classList.remove('hidden');
+        }).catch(function (error) {
+            api.toast(api.describeError(error), 'error');
+        });
+    })();
+</script>
+</body>
+</html>

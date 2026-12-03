@@ -1,14 +1,10 @@
-# Fractional Real Estate Investment Portal (PS12)
+# Fractional Real Estate Portal
 
-Spring Boot + PostgreSQL demo app: brokers list properties, admins approve,
-investors buy fractional units with demo funds, and sales are settled with
-deterministic payouts.
+Fractional property ownership marketplace. Brokers list properties, admins approve them, investors buy units from a wallet, and a sale distributes exact payouts to every holder.
 
-## Run
-```bash
-docker compose up -d
-mvn spring-boot:run
-```
-Open http://localhost:8080
+Stack: Java 17, Spring Boot 3.3, Spring Security (JWT, stateless), Spring Data JPA, PostgreSQL 15, Flyway, Lombok, plain HTML and vanilla JS.
 
-See the Team Contract doc for ownership, API contract and git workflow.
+## Quick start
+
+Requirements: JDK 17, Maven 3.9+, Docker.
+
