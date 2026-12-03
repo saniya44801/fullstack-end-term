@@ -1,1 +1,524 @@
-<!-- S3: portfolio, sale settlement, reconciliation -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+  .pf {
+    --pf-ink: #14202b;
+    --pf-muted: #5b6b7a;
+    --pf-line: #d9e0e6;
+    --pf-surface: #ffffff;
+    --pf-wash: #f2f5f8;
+    --pf-accent: #0b5f8a;
+    --pf-good: #0d6b4a;
+    --pf-good-wash: #e3f3ec;
+    --pf-bad: #a8261c;
+    --pf-bad-wash: #fbe9e7;
+    --pf-warn: #8a5a00;
+    --pf-warn-wash: #fdf1d8;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+    color: var(--pf-ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .pf *, .pf *::before, .pf *::after { box-sizing: border-box; }
+  .pf h1 { font-size: 1.75rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .pf h2 { font-size: 1.25rem; margin: 40px 0 12px; }
+  .pf h3 { font-size: 1rem; margin: 24px 0 8px; }
+  .pf p.lead { margin: 0 0 24px; color: var(--pf-muted); max-width: 62ch; }
+  .pf .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .pf .ledger {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 2px solid var(--pf-ink);
+    border-bottom: 1px solid var(--pf-line);
+  }
+  .pf .ledger > div { padding: 14px 16px 14px 0; }
+  .pf .ledger dt { font-size: 0.85rem; color: var(--pf-muted); margin: 0; }
+  .pf .ledger dd { margin: 2px 0 0; font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .pf .gain { color: var(--pf-good); }
+  .pf .loss { color: var(--pf-bad); }
+  .pf .table-wrap { overflow-x: auto; margin-top: 24px; border: 1px solid var(--pf-line); border-radius: 6px; background: var(--pf-surface); }
+  .pf table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  .pf th, .pf td { padding: 10px 14px; border-bottom: 1px solid var(--pf-line); text-align: left; vertical-align: top; }
+  .pf th { font-weight: 600; background: var(--pf-wash); color: var(--pf-muted); font-size: 0.85rem; }
+  .pf th.num, .pf td.num { text-align: right; }
+  .pf tfoot td { font-weight: 650; background: var(--pf-wash); border-bottom: 0; }
+  .pf tbody tr:last-child td { border-bottom: 0; }
+  .pf .sub { display: block; color: var(--pf-muted); font-size: 0.85rem; }
+  .pf .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    background: var(--pf-wash); color: var(--pf-ink);
+  }
+  .pf .badge.sold { background: var(--pf-good-wash); color: var(--pf-good); }
+  .pf .badge.funded { background: var(--pf-warn-wash); color: var(--pf-warn); }
+  .pf .badge.listed { background: #e4eef6; color: var(--pf-accent); }
+  .pf .empty { padding: 28px 16px; color: var(--pf-muted); }
+  .pf .empty a { color: var(--pf-accent); }
+  .pf form.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .pf .field { display: flex; flex-direction: column; gap: 4px; min-width: 200px; flex: 1 1 200px; }
+  .pf .field.narrow { flex: 0 1 160px; min-width: 140px; }
+  .pf label { font-size: 0.85rem; font-weight: 600; }
+  .pf input, .pf select {
+    font: inherit; padding: 9px 10px; border: 1px solid #aab6c1; border-radius: 6px; background: #fff; color: var(--pf-ink);
+    width: 100%;
+  }
+  .pf button {
+    font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--pf-accent);
+    background: var(--pf-accent); color: #fff; cursor: pointer;
+  }
+  .pf button.secondary { background: #fff; color: var(--pf-accent); }
+  .pf button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .pf input:focus-visible, .pf select:focus-visible, .pf button:focus-visible, .pf a:focus-visible {
+    outline: 3px solid #f2b705; outline-offset: 2px;
+  }
+  .pf .notice { margin-top: 16px; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--pf-line); background: var(--pf-wash); }
+  .pf .notice.ok { background: var(--pf-good-wash); border-color: #a9d8c3; color: #0a4f37; }
+  .pf .notice.err { background: var(--pf-bad-wash); border-color: #f0b8b2; color: #7d1b13; }
+  .pf .hint { color: var(--pf-muted); font-size: 0.9rem; margin: 6px 0 16px; max-width: 70ch; }
+  .pf .equation { display: grid; gap: 0; margin-top: 16px; border: 1px solid var(--pf-line); border-radius: 6px; background: var(--pf-surface); }
+  .pf .eq-row {
+    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto minmax(0, 1fr) 28px;
+    gap: 8px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--pf-line);
+  }
+  .pf .eq-row:last-child { border-bottom: 0; }
+  .pf .eq-row .op { color: var(--pf-muted); font-weight: 700; }
+  .pf .eq-row .mark { font-weight: 800; }
+  .pf .eq-row.pass .mark { color: var(--pf-good); }
+  .pf .eq-row.fail .mark { color: var(--pf-bad); }
+  .pf .verdict { display: inline-block; margin-top: 16px; padding: 6px 16px; border-radius: 999px; font-weight: 700; }
+  .pf .verdict.pass { background: var(--pf-good-wash); color: var(--pf-good); }
+  .pf .verdict.fail { background: var(--pf-bad-wash); color: var(--pf-bad); }
+  .pf .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pf [hidden] { display: none !important; }
+  @media (max-width: 720px) {
+    .pf .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pf .eq-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="pf" id="pf-root">
+  <h1 id="pf-title">Portfolio</h1>
+  <p class="lead" id="pf-lead">Loading your account.</p>
+  <div id="pf-error" class="notice err" role="alert" hidden></div>
+
+  <section id="investor-section" hidden aria-labelledby="holdings-heading">
+    <h2 id="holdings-heading" style="margin-top:0">Your holdings</h2>
+    <dl class="ledger" id="ledger"></dl>
+    <div class="table-wrap" id="holdings-wrap"></div>
+  </section>
+
+  <section id="settle-section" hidden aria-labelledby="settle-heading">
+    <h2 id="settle-heading">Settle a sale</h2>
+    <p class="hint">Only funded properties can be sold. Proceeds are split by units held, rounded to the cent, and always add up to the sale price exactly. Sending the same request again returns the original result and moves no money.</p>
+    <form id="settle-form" class="row" novalidate>
+      <div class="field">
+        <label for="settle-property">Funded property</label>
+        <select id="settle-property" required></select>
+      </div>
+      <div class="field narrow">
+        <label for="settle-price">Sale price</label>
+        <input id="settle-price" inputmode="decimal" autocomplete="off" placeholder="100000.01" required>
+      </div>
+      <button type="submit" id="settle-submit">Settle sale</button>
+      <button type="button" id="settle-replay" class="secondary" disabled>Send last request again</button>
+    </form>
+    <div id="settle-result" aria-live="polite"></div>
+
+    <h3>Payouts for a sold property</h3>
+    <form id="payout-form" class="row" novalidate>
+      <div class="field narrow">
+        <label for="payout-id">Property id</label>
+        <input id="payout-id" inputmode="numeric" list="sold-list" autocomplete="off" required>
+        <datalist id="sold-list"></datalist>
+      </div>
+      <button type="submit" class="secondary">Show payouts</button>
+    </form>
+    <div id="payout-result" aria-live="polite"></div>
+  </section>
+
+  <section id="recon-section" hidden aria-labelledby="recon-heading">
+    <h2 id="recon-heading">Reconciliation</h2>
+    <p class="hint">Checks that what was paid out equals the sale price, that escrow holds exactly what investors put in, and that every unit is accounted for.</p>
+    <form id="recon-form" class="row" novalidate>
+      <div class="field narrow">
+        <label for="recon-id">Property id</label>
+        <input id="recon-id" inputmode="numeric" autocomplete="off" required>
+      </div>
+      <button type="submit">Check reconciliation</button>
+    </form>
+    <div id="recon-result" aria-live="polite"></div>
+  </section>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+(function () {
+  var money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var pct = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  var state = { role: null, attempt: null, lastSettledId: null };
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (key) {
+      if (key === 'text') { node.textContent = attrs[key]; }
+      else if (key === 'class') { node.className = attrs[key]; }
+      else { node.setAttribute(key, attrs[key]); }
+    });
+    (children || []).forEach(function (child) {
+      node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+    });
+    return node;
+  }
+
+  function fmt(value) {
+    var n = Number(value);
+    return isFinite(n) ? money.format(n) : '0.00';
+  }
+
+  function reason(error) {
+    if (!error) { return 'Something went wrong.'; }
+    var body = error.body || error.data || {};
+    var code = error.code || body.code;
+    var message = error.message || body.message;
+    var parts = [code, message].filter(Boolean);
+    return parts.length ? parts.join(': ') : String(error);
+  }
+
+  function showError(message) {
+    var box = $('pf-error');
+    box.textContent = message;
+    box.hidden = false;
+  }
+
+  function clearError() { $('pf-error').hidden = true; }
+
+  function newKey() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    return 'k-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+
+  function badge(status) {
+    return el('span', { class: 'badge ' + String(status || '').toLowerCase(), text: status || '' });
+  }
+
+  function mountNav() {
+    var names = ['buildNav', 'renderNav', 'mountNav', 'nav'];
+    for (var i = 0; i < names.length; i++) {
+      var fn = (window.api && typeof window.api[names[i]] === 'function') ? window.api[names[i]] : window[names[i]];
+      if (typeof fn === 'function') {
+        try { fn($('nav')); } catch (ignored) { return; }
+        return;
+      }
+    }
+  }
+
+  function renderLedger(data) {
+    var totals = data.totals;
+    var pl = Number(totals.profitLoss);
+    var plText = (pl > 0 ? '+' : pl < 0 ? '-' : '') + fmt(Math.abs(pl));
+    var items = [
+      ['Wallet balance', fmt(data.walletBalance), ''],
+      ['Invested', fmt(totals.totalInvested), ''],
+      ['Current value', fmt(totals.totalCurrentValue), ''],
+      ['Gain or loss', plText, pl > 0 ? 'gain' : pl < 0 ? 'loss' : '']
+    ];
+    var list = $('ledger');
+    list.textContent = '';
+    items.forEach(function (item) {
+      list.appendChild(el('div', {}, [
+        el('dt', { text: item[0] }),
+        el('dd', { class: item[2], text: item[1] })
+      ]));
+    });
+  }
+
+  function renderHoldings(data) {
+    var wrap = $('holdings-wrap');
+    wrap.textContent = '';
+    if (!data.holdings.length) {
+      var empty = el('div', { class: 'empty' }, [
+        'You do not hold any units yet. Browse the ',
+        el('a', { href: '/market/', text: 'marketplace' }),
+        ' to make your first investment.'
+      ]);
+      wrap.appendChild(empty);
+      return;
+    }
+    var head = el('tr', {}, [
+      el('th', { text: 'Property' }),
+      el('th', { text: 'Status' }),
+      el('th', { class: 'num', text: 'Units' }),
+      el('th', { class: 'num', text: 'Ownership %' }),
+      el('th', { class: 'num', text: 'Invested' }),
+      el('th', { class: 'num', text: 'Current value' }),
+      el('th', { class: 'num', text: 'Payout received' })
+    ]);
+    var body = el('tbody');
+    data.holdings.forEach(function (h) {
+      body.appendChild(el('tr', {}, [
+        el('td', {}, [el('strong', { text: h.title || ('Property ' + h.propertyId) }), el('span', { class: 'sub', text: h.city || '' })]),
+        el('td', {}, [badge(h.status)]),
+        el('td', { class: 'num', text: String(h.units) }),
+        el('td', { class: 'num', text: pct.format(Number(h.ownershipPct)) }),
+        el('td', { class: 'num', text: fmt(h.investedAmount) }),
+        el('td', { class: 'num', text: fmt(h.currentValue) }),
+        el('td', { class: 'num', text: fmt(h.payoutReceived) })
+      ]));
+    });
+    var t = data.totals;
+    var foot = el('tfoot', {}, [el('tr', {}, [
+      el('td', { text: 'Total' }),
+      el('td', { text: '' }),
+      el('td', { class: 'num', text: String(t.totalUnits) }),
+      el('td', { text: '' }),
+      el('td', { class: 'num', text: fmt(t.totalInvested) }),
+      el('td', { class: 'num', text: fmt(t.totalCurrentValue) }),
+      el('td', { class: 'num', text: fmt(t.totalPayoutReceived) })
+    ])]);
+    wrap.appendChild(el('table', {}, [
+      el('caption', { class: 'sr-only', text: 'Units held per property' }),
+      el('thead', {}, [head]), body, foot
+    ]));
+  }
+
+  function payoutTable(rows) {
+    if (!rows.length) {
+      return el('div', { class: 'notice', text: 'No payouts recorded for this property.' });
+    }
+    var total = 0;
+    var body = el('tbody');
+    rows.forEach(function (p) {
+      total += Math.round(Number(p.amount) * 100);
+      body.appendChild(el('tr', {}, [
+        el('td', { text: 'Investor ' + p.investorId }),
+        el('td', { class: 'num', text: String(p.units) }),
+        el('td', { class: 'num', text: pct.format(Number(p.ownershipPct)) }),
+        el('td', { class: 'num', text: fmt(p.amount) })
+      ]));
+    });
+    var foot = el('tfoot', {}, [el('tr', {}, [
+      el('td', { text: 'Total paid out' }), el('td', {}), el('td', {}),
+      el('td', { class: 'num', text: money.format(total / 100) })
+    ])]);
+    var head = el('tr', {}, [
+      el('th', { text: 'Investor' }),
+      el('th', { class: 'num', text: 'Units' }),
+      el('th', { class: 'num', text: 'Ownership %' }),
+      el('th', { class: 'num', text: 'Payout' })
+    ]);
+    return el('div', { class: 'table-wrap' }, [el('table', {}, [el('thead', {}, [head]), body, foot])]);
+  }
+
+  function listOf(response) {
+    if (Array.isArray(response)) { return response; }
+    if (response && Array.isArray(response.content)) { return response.content; }
+    return [];
+  }
+
+  function loadFundedProperties() {
+    var request = state.role === 'ADMIN'
+      ? window.api.get('/api/properties?status=FUNDED&size=100')
+      : window.api.get('/api/properties/mine');
+    return request.then(function (response) {
+      var all = listOf(response);
+      var funded = all.filter(function (p) { return p.status === 'FUNDED'; });
+      var sold = all.filter(function (p) { return p.status === 'SOLD'; });
+      var select = $('settle-property');
+      select.textContent = '';
+      if (!funded.length) {
+        select.appendChild(el('option', { value: '', text: 'No funded properties' }));
+      } else {
+        funded.forEach(function (p) {
+          var option = el('option', { value: String(p.id), text: '#' + p.id + ' ' + (p.title || '') + (p.city ? ' (' + p.city + ')' : '') });
+          if (p.totalValue !== undefined && p.totalValue !== null) { option.setAttribute('data-value', String(p.totalValue)); }
+          select.appendChild(option);
+        });
+        prefillPrice();
+      }
+      var datalist = $('sold-list');
+      datalist.textContent = '';
+      sold.forEach(function (p) {
+        datalist.appendChild(el('option', { value: String(p.id), text: p.title || '' }));
+      });
+    });
+  }
+
+  function prefillPrice() {
+    var select = $('settle-property');
+    var option = select.options[select.selectedIndex];
+    var value = option ? option.getAttribute('data-value') : null;
+    if (value && !$('settle-price').value) { $('settle-price').value = Number(value).toFixed(2); }
+  }
+
+  function renderSettleSuccess(result, replayed) {
+    var box = $('settle-result');
+    box.textContent = '';
+    var summary = el('div', { class: 'notice ok' }, [
+      el('strong', { text: replayed ? 'Same result returned, nothing was paid twice. ' : 'Sale settled. ' }),
+      'Property ' + result.propertyId + ' sold for ' + fmt(result.salePrice) + ', paid out ' + fmt(result.totalPaidOut) + '.'
+    ]);
+    box.appendChild(summary);
+    box.appendChild(payoutTable(result.payouts || []));
+  }
+
+  function submitSettle(reuseLast) {
+    clearError();
+    var propertyId = $('settle-property').value;
+    var price = $('settle-price').value.trim();
+    var box = $('settle-result');
+
+    if (reuseLast && state.attempt) {
+      propertyId = state.attempt.propertyId;
+      price = state.attempt.price;
+    }
+    if (!propertyId) { box.textContent = ''; box.appendChild(el('div', { class: 'notice err', text: 'Choose a funded property first.' })); return; }
+    if (!/^\d+(\.\d{1,2})?$/.test(price) || Number(price) <= 0) {
+      box.textContent = '';
+      box.appendChild(el('div', { class: 'notice err', text: 'Enter a sale price greater than zero with at most two decimals.' }));
+      return;
+    }
+
+    var sameAsLast = state.attempt && state.attempt.propertyId === propertyId && state.attempt.price === price;
+    if (!sameAsLast) { state.attempt = { propertyId: propertyId, price: price, key: newKey() }; }
+    var attempt = state.attempt;
+    var replayed = Boolean(sameAsLast && attempt.sent);
+
+    $('settle-submit').disabled = true;
+    $('settle-replay').disabled = true;
+    box.textContent = '';
+    box.appendChild(el('div', { class: 'notice', text: 'Settling sale.' }));
+
+    window.api.post('/api/properties/' + propertyId + '/sale', { salePrice: price }, {
+      idempotent: true,
+      idempotencyKey: attempt.key,
+      key: attempt.key,
+      headers: { 'Idempotency-Key': attempt.key }
+    }).then(function (result) {
+      attempt.sent = true;
+      state.lastSettledId = propertyId;
+      $('recon-id').value = propertyId;
+      $('payout-id').value = propertyId;
+      renderSettleSuccess(result, replayed);
+      return loadFundedProperties();
+    }).catch(function (error) {
+      box.textContent = '';
+      box.appendChild(el('div', { class: 'notice err', role: 'alert', text: reason(error) }));
+    }).then(function () {
+      $('settle-submit').disabled = false;
+      $('settle-replay').disabled = !state.attempt;
+    });
+  }
+
+  function loadPayouts(event) {
+    event.preventDefault();
+    var id = $('payout-id').value.trim();
+    var box = $('payout-result');
+    box.textContent = '';
+    if (!/^\d+$/.test(id)) {
+      box.appendChild(el('div', { class: 'notice err', text: 'Enter a numeric property id.' }));
+      return;
+    }
+    window.api.get('/api/properties/' + id + '/payouts').then(function (rows) {
+      box.appendChild(payoutTable(Array.isArray(rows) ? rows : []));
+    }).catch(function (error) {
+      box.appendChild(el('div', { class: 'notice err', role: 'alert', text: reason(error) }));
+    });
+  }
+
+  function equationRow(label, leftLabel, left, rightLabel, right, pass) {
+    return el('div', { class: 'eq-row ' + (pass ? 'pass' : 'fail') }, [
+      el('span', { text: label }),
+      el('span', { class: 'num', text: leftLabel + ' ' + left }),
+      el('span', { class: 'op', text: '=' }),
+      el('span', { class: 'num', text: rightLabel + ' ' + right }),
+      el('span', { class: 'mark', 'aria-label': pass ? 'matches' : 'does not match', text: pass ? '\u2713' : '\u2717' })
+    ]);
+  }
+
+  function renderReconciliation(r) {
+    var box = $('recon-result');
+    box.textContent = '';
+    var sold = r.status === 'SOLD';
+    var paidMatches = sold
+      ? r.salePrice !== null && Math.round(Number(r.totalPaidOut) * 100) === Math.round(Number(r.salePrice) * 100)
+      : Math.round(Number(r.totalPaidOut) * 100) === 0;
+    var escrowMatches = Math.round(Number(r.escrowBalance) * 100) === Math.round(Number(r.totalInvested) * 100);
+    var unitsMatch = Number(r.investorUnitsSum) === Number(r.totalUnits);
+
+    var rows = el('div', { class: 'equation' }, [
+      equationRow('Paid out equals sale price', 'Paid out', fmt(r.totalPaidOut), 'Sale price', sold ? fmt(r.salePrice) : 'not sold yet', paidMatches),
+      equationRow('Escrow holds what investors paid in', 'Escrow', fmt(r.escrowBalance), 'Invested', fmt(r.totalInvested), escrowMatches),
+      equationRow('Every unit is held by an investor', 'Units held', String(r.investorUnitsSum), 'Total units', String(r.totalUnits), unitsMatch)
+    ]);
+    var verdict = el('span', {
+      class: 'verdict ' + (r.balanced ? 'pass' : 'fail'),
+      role: 'status',
+      text: r.balanced ? 'Balanced' : 'Not balanced'
+    });
+    box.appendChild(el('p', { class: 'hint', text: 'Property ' + r.propertyId + ' is ' + r.status + '.' }));
+    box.appendChild(rows);
+    box.appendChild(verdict);
+  }
+
+  function loadReconciliation(event) {
+    event.preventDefault();
+    var id = $('recon-id').value.trim();
+    var box = $('recon-result');
+    box.textContent = '';
+    if (!/^\d+$/.test(id)) {
+      box.appendChild(el('div', { class: 'notice err', text: 'Enter a numeric property id.' }));
+      return;
+    }
+    window.api.get('/api/admin/properties/' + id + '/reconciliation').then(renderReconciliation).catch(function (error) {
+      box.appendChild(el('div', { class: 'notice err', role: 'alert', text: reason(error) }));
+    });
+  }
+
+  function start() {
+    mountNav();
+    window.api.get('/api/auth/me').then(function (me) {
+      state.role = String(me.role || '').toUpperCase();
+      if (state.role === 'INVESTOR') {
+        $('pf-lead').textContent = 'Units you own, what they are worth today, and what you have been paid.';
+        $('investor-section').hidden = false;
+        return window.api.get('/api/portfolio').then(function (data) {
+          renderLedger(data);
+          renderHoldings(data);
+        });
+      }
+      if (state.role === 'BROKER' || state.role === 'ADMIN') {
+        $('pf-title').textContent = state.role === 'ADMIN' ? 'Sales and reconciliation' : 'Sales';
+        $('pf-lead').textContent = 'Settle sales for funded properties and review how the proceeds were paid out.';
+        $('settle-section').hidden = false;
+        $('recon-section').hidden = state.role !== 'ADMIN';
+        return loadFundedProperties();
+      }
+      $('pf-lead').textContent = 'This page is not available for your account.';
+    }).catch(function (error) {
+      showError(reason(error));
+    });
+  }
+
+  $('settle-form').addEventListener('submit', function (event) { event.preventDefault(); submitSettle(false); });
+  $('settle-replay').addEventListener('click', function () { submitSettle(true); });
+  $('settle-property').addEventListener('change', function () { $('settle-price').value = ''; prefillPrice(); });
+  $('payout-form').addEventListener('submit', loadPayouts);
+  $('recon-form').addEventListener('submit', loadReconciliation);
+
+  start();
+})();
+</script>
+</body>
+</html>
