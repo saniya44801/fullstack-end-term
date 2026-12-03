@@ -1,1 +1,31 @@
-<!-- S1: admin approval queue -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property Review | Fractional Realty</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+.page{max-width:1120px;margin:32px auto;padding:0 20px}.queue{display:grid;gap:14px}.review-card{border:1px solid #e2e8f0;border-radius:14px;background:#fff;padding:20px}.topline,.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.muted{color:#64748b}.details{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}.detail{background:#f8fafc;border-radius:9px;padding:12px}.detail small{display:block;color:#64748b}.detail strong{display:block;margin-top:4px}.reject-box{display:flex;gap:8px;align-items:center}.reject-box input{padding:9px;border:1px solid #cbd5e1;border-radius:8px;min-width:220px}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="page">
+<p class="eyebrow">ADMIN CONSOLE</p><div class="topline"><div><h1>Property approval queue</h1><p class="muted">Review broker submissions before they appear in the investor marketplace.</p></div><button class="btn btn-outline" id="refresh" type="button">Refresh queue</button></div>
+<section id="queue" class="queue"><div class="review-card muted">Loading submissions…</div></section>
+</main>
+<script src="/js/api.js"></script>
+<script>
+(function(){
+ const session=api.requireAuth(['ADMIN']);if(!session)return;api.buildNav('nav');const host=document.getElementById('queue'),esc=api.esc;
+ function card(p){
+  return '<article class="review-card"><div class="topline"><div><h2>'+esc(p.title)+'</h2><p class="muted">Submitted by broker #'+p.brokerId+' · '+esc(p.city)+' · '+esc(p.propertyType)+'</p></div>'+api.statusBadge(p.status)+'</div><p>'+esc(p.description||'No description provided.')+'</p><div class="details"><div class="detail"><small>Total value</small><strong>₹'+api.money(p.totalValue)+'</strong></div><div class="detail"><small>Total units</small><strong>'+p.totalUnits+'</strong></div><div class="detail"><small>Unit price</small><strong>₹'+api.money(p.unitPrice)+'</strong></div><div class="detail"><small>Available units</small><strong>'+p.unitsAvailable+'</strong></div></div><div class="actions"><button class="btn" data-approve="'+p.id+'">Approve and list</button><div class="reject-box"><input data-reason="'+p.id+'" maxlength="1000" placeholder="Reason for rejection"><button class="btn btn-outline" data-reject="'+p.id+'">Reject</button></div></div></article>';
+ }
+ async function load(){host.innerHTML='<div class="review-card muted">Loading submissions…</div>';try{const items=await api.get('/api/admin/properties/pending');host.innerHTML=items.length?items.map(card).join(''):'<div class="review-card muted">The approval queue is clear.</div>'}catch(e){host.innerHTML='<div class="review-card">'+esc(api.describeError(e))+'</div>'}}
+ host.addEventListener('click',async e=>{const approve=e.target.closest('[data-approve]'),reject=e.target.closest('[data-reject]');try{if(approve){await api.post('/api/admin/properties/'+approve.dataset.approve+'/approve',{});api.toast('Property approved and listed','success');load()}if(reject){const id=reject.dataset.reject;const reason=host.querySelector('[data-reason="'+id+'"]').value.trim();if(!reason){api.toast('Enter a rejection reason','error');return}await api.post('/api/admin/properties/'+id+'/reject',{reason});api.toast('Property rejected','success');load()}}catch(err){api.toast(api.describeError(err),'error')}});
+ document.getElementById('refresh').addEventListener('click',load);load();
+})();
+</script>
+</body>
+</html>
