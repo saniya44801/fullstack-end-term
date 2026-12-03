@@ -1,1 +1,7 @@
-<!-- S2: wallet and ledger -->
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Wallet</title><link rel="stylesheet" href="/css/app.css"><script src="/js/api.js" defer></script><script src="/wallet/wallet.js" defer></script>
+<style>body{font-family:system-ui,sans-serif;max-width:1000px;margin:32px auto;padding:0 16px;color:#172033}.panel{border:1px solid #dce2eb;border-radius:12px;padding:20px;margin:18px 0}input,button{padding:10px;border:1px solid #cbd5e1;border-radius:8px}button{cursor:pointer;background:#172033;color:white}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #e5e7eb}.error{color:#b91c1c}.success{color:#047857}</style></head>
+<body><h1>My Wallet</h1><section class="panel"><p>Available balance</p><h2 id="wallet-balance">Loading…</h2></section>
+<section class="panel"><h2>Add demo funds</h2><form id="deposit-form"><label>Amount (₹) <input id="deposit-amount" type="number" min="0.01" max="10000000" step="0.01" required></label><button>Deposit</button></form><p id="deposit-message" aria-live="polite"></p></section>
+<section class="panel"><h2>Ledger history</h2><table><thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Direction</th><th>Amount</th></tr></thead><tbody id="ledger-rows"><tr><td colspan="5">Loading…</td></tr></tbody></table><button id="load-more" type="button">Load more</button></section></body></html>
