@@ -1,1 +1,65 @@
-<!-- S1: marketplace -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property Marketplace | Fractional Realty</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+.page{max-width:1180px;margin:32px auto;padding:0 20px}.toolbar,.filters,.grid,.stats{display:grid;gap:14px}.filters{grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;align-items:end}.grid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:22px}.property-card{border:1px solid #e5e7eb;border-radius:16px;padding:20px;background:#fff;box-shadow:0 8px 24px #1725540a}.property-card h3{margin:8px 0}.muted{color:#64748b}.price{font-size:1.35rem;font-weight:700}.field{display:flex;flex-direction:column;gap:6px}.field input,.field select{padding:11px;border:1px solid #cbd5e1;border-radius:8px;min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.empty{padding:36px;text-align:center;color:#64748b}.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:850px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="page">
+<div class="topline"><div><p class="eyebrow">INVEST WITH CLARITY</p><h1>Property marketplace</h1><p class="muted">Explore approved properties and available fractional units.</p></div><div id="market-user"></div></div>
+<form id="filters" class="filters">
+<label class="field">Search<input name="q" placeholder="Property, city or description"></label>
+<label class="field">City<input name="city" placeholder="Any city"></label>
+<label class="field">Type<select name="type"><option value="">All types</option><option>Residential</option><option>Commercial</option><option>Industrial</option><option>Retail</option><option>Land</option></select></label>
+<label class="field">Min unit price<input name="minPrice" type="number" min="0" step="0.01"></label>
+<label class="field">Max unit price<input name="maxPrice" type="number" min="0" step="0.01"></label>
+<button class="btn" type="submit">Search</button>
+</form>
+<div class="topline" style="margin-top:24px"><strong id="result-count">Loading properties…</strong><div class="actions"><button class="btn btn-outline btn-sm" id="clear-filters" type="button">Clear filters</button></div></div>
+<section id="properties" class="grid"></section>
+<div class="actions" style="justify-content:center;margin:24px"><button class="btn btn-outline" id="previous" type="button">Previous</button><span id="page-label" class="muted"></span><button class="btn btn-outline" id="next" type="button">Next</button></div>
+</main>
+<script src="/js/api.js"></script>
+<script>
+(function(){
+ const session=api.requireAuth(['ADMIN','BROKER','INVESTOR']); if(!session)return;
+ api.buildNav('nav');
+ let page=0,totalPages=0;
+ const form=document.getElementById('filters');
+ const host=document.getElementById('properties');
+ const esc=api.esc;
+ function card(p){
+  return '<article class="property-card"><div class="topline"><span class="muted">'+esc(p.city)+' · '+esc(p.propertyType)+'</span>'+api.statusBadge(p.status)+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(p.description||'No description provided.')+'</p><div class="price">₹'+api.money(p.unitPrice)+' <small class="muted">/ unit</small></div><p class="muted">'+p.unitsAvailable+' of '+p.totalUnits+' units available</p><p class="muted">Total property value: ₹'+api.money(p.totalValue)+'</p><a class="btn btn-outline btn-sm" href="/market/?id='+encodeURIComponent(p.id)+'">View details</a></article>';
+ }
+ async function load(){
+  const data=Object.fromEntries(new FormData(form).entries()); data.page=page;data.size=12;
+  Object.keys(data).forEach(k=>{if(data[k]==='')delete data[k]});
+  host.innerHTML='<div class="empty">Loading…</div>';
+  try{
+   const result=await api.get('/api/properties'+api.qs(data));
+   const items=result.content||[];
+   totalPages=result.totalPages||0;
+   document.getElementById('result-count').textContent=result.totalElements+' properties found';
+   document.getElementById('page-label').textContent=(totalPages? page+1:0)+' / '+totalPages;
+   document.getElementById('previous').disabled=page<=0;
+   document.getElementById('next').disabled=page+1>=totalPages;
+   host.innerHTML=items.length?items.map(card).join(''):'<div class="empty">No approved properties match these filters.</div>';
+  }catch(e){host.innerHTML='<div class="empty">'+esc(api.describeError(e))+'</div>'}
+ }
+ form.addEventListener('submit',e=>{e.preventDefault();page=0;load()});
+ document.getElementById('clear-filters').addEventListener('click',()=>{form.reset();page=0;load()});
+ document.getElementById('previous').addEventListener('click',()=>{if(page>0){page--;load()}});
+ document.getElementById('next').addEventListener('click',()=>{if(page+1<totalPages){page++;load()}});
+ const id=api.param('id');
+ if(id){api.get('/api/properties/'+encodeURIComponent(id)).then(p=>{host.innerHTML='<article class="property-card" style="grid-column:1/-1"><div class="topline"><h2>'+esc(p.title)+'</h2>'+api.statusBadge(p.status)+'</div><p>'+esc(p.description||'')+'</p><p>'+esc(p.city)+' · '+esc(p.propertyType)+'</p><h3>₹'+api.money(p.unitPrice)+' per unit</h3><p>'+p.unitsAvailable+' units available out of '+p.totalUnits+'</p><a class="btn btn-outline" href="/market/">Back to marketplace</a></article>'}).catch(e=>api.toast(api.describeError(e),'error'))} else { load(); }
+})();
+</script>
+</body>
+</html>

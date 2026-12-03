@@ -1,1 +1,56 @@
-<!-- S1: broker listing workflow -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broker Workspace | Fractional Realty</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+.page{max-width:1180px;margin:32px auto;padding:0 20px}.layout{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:22px}.panel,.property-row{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.field input,.field textarea,.field select{padding:11px;border:1px solid #cbd5e1;border-radius:8px;width:100%;box-sizing:border-box}.field textarea{min-height:90px}.rows{display:grid;gap:12px}.property-row{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}.muted{color:#64748b}.actions{display:flex;gap:8px;flex-wrap:wrap}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.wide{grid-column:1/-1}
+@media(max-width:850px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="page">
+<p class="eyebrow">BROKER WORKSPACE</p><h1>Manage your listings</h1><p class="muted">Create a draft, submit it for admin review, and track its approval status.</p>
+<div class="layout">
+<section class="panel">
+<h2 id="form-title">Create property</h2>
+<form id="property-form">
+<div class="form-grid">
+<label class="field wide">Property title<input name="title" maxlength="200" required></label>
+<label class="field wide">Description<textarea name="description" maxlength="4000"></textarea></label>
+<label class="field">City<input name="city" maxlength="100" required></label>
+<label class="field">Property type<select name="propertyType" required><option value="">Choose</option><option>Residential</option><option>Commercial</option><option>Industrial</option><option>Retail</option><option>Land</option></select></label>
+<label class="field">Total units<input name="totalUnits" type="number" min="1" required></label>
+<label class="field">Price per unit (₹)<input name="unitPrice" type="number" min="0.01" step="0.01" required></label>
+<label class="field wide">Total property value (₹)<input name="totalValue" type="number" min="0.01" step="0.01" required></label>
+</div>
+<div class="actions"><button class="btn" type="submit">Save draft</button><button class="btn btn-outline" type="button" id="cancel-edit">Clear</button></div>
+</form>
+<p class="muted">Total value must equal total units multiplied by unit price.</p>
+</section>
+<section><div class="topline"><h2>Your properties</h2><button class="btn btn-outline btn-sm" id="refresh" type="button">Refresh</button></div><div id="mine" class="rows"></div></section>
+</div>
+</main>
+<script src="/js/api.js"></script>
+<script>
+(function(){
+ const session=api.requireAuth(['BROKER']);if(!session)return;api.buildNav('nav');
+ const form=document.getElementById('property-form'),host=document.getElementById('mine');let editing=null;
+ const esc=api.esc;
+ function reset(){editing=null;form.reset();document.getElementById('form-title').textContent='Create property'}
+ function fill(p){editing=p.id;Object.keys(p).forEach(k=>{if(form.elements[k])form.elements[k].value=p[k]??''});document.getElementById('form-title').textContent='Edit draft #'+p.id;window.scrollTo({top:0,behavior:'smooth'})}
+ function row(p){
+  const canEdit=['DRAFT','REJECTED'].includes(p.status);
+  return '<article class="property-row"><div><strong>'+esc(p.title)+'</strong><p class="muted">'+esc(p.city)+' · '+esc(p.propertyType)+' · '+p.totalUnits+' units</p>'+api.statusBadge(p.status)+(p.rejectionReason?'<p class="muted">Reason: '+esc(p.rejectionReason)+'</p>':'')+'</div><div class="actions">'+(canEdit?'<button class="btn btn-outline btn-sm" data-edit="'+p.id+'">Edit</button><button class="btn btn-sm" data-submit="'+p.id+'">Submit for review</button>':'')+'</div></article>';
+ }
+ async function load(){host.textContent='Loading…';try{const items=await api.get('/api/properties/mine');host.innerHTML=items.length?items.map(row).join(''):'<div class="panel muted">You have not created any properties yet.</div>'}catch(e){host.textContent=api.describeError(e)}}
+ form.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(form).entries());data.totalUnits=Number(data.totalUnits);data.totalValue=Number(data.totalValue);data.unitPrice=Number(data.unitPrice);try{if(editing)await api.put('/api/properties/'+editing,data);else await api.post('/api/properties',data);api.toast('Property draft saved','success');reset();load()}catch(err){api.toast(api.describeError(err),'error')}});
+ host.addEventListener('click',async e=>{const edit=e.target.closest('[data-edit]'),submit=e.target.closest('[data-submit]');if(edit){const items=await api.get('/api/properties/mine');const p=items.find(x=>x.id===Number(edit.dataset.edit));if(p)fill(p)}if(submit){try{await api.post('/api/properties/'+submit.dataset.submit+'/submit',{});api.toast('Property submitted for approval','success');load()}catch(err){api.toast(api.describeError(err),'error')}}});
+ document.getElementById('cancel-edit').addEventListener('click',reset);document.getElementById('refresh').addEventListener('click',load);load();
+})();
+</script>
+</body>
+</html>
